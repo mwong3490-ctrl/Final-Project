@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cashtrack"
+version = "0.1.0"
+description = "Restaurant cash tracking prototype: capture, check, reconcile and report every payment with human approval."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Matthew Wong" }]
+dependencies = []
+
+[project.scripts]
+cashtrack = "cashtrack.cli:main"
+
+[tool.setuptools]
+packages = ["cashtrack"]
