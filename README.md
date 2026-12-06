@@ -204,7 +204,7 @@ I used Claude Code (an AI coding assistant) as an assistant. Its output was trea
 | Security review | Reviewed the code and listed weak points | Not all were fixed: three were fixed with new tests, and the rest are kept as known limits (see Known weak points) |
 | Language-model explainer | Drafted `explainer.py` and its tests after a grading review flagged that the advisor had no language model | Kept behind CP5 with a number check and an off switch; not run live, because I had no API key for the demo |
 | Documentation | Drafted this README and [docs/TRACEABILITY.md](docs/TRACEABILITY.md) | This README was rewritten in simpler words |
-| *Your own example* | *TODO: one AI suggestion you rejected or changed* | *TODO: what you did instead, and why* |
+| Choosing how to add AI | Offered three options: only reword the docs, have Claude explain the advisor's findings, or train a small machine-learning model | I rejected training a model, because five days of demo data is too little to make it meaningful and it would be harder to explain to a manager. I also rejected only rewording the docs, because the project would still have no language model. I chose Claude explanations, which keep a person in charge of every decision |
 
 ## 10. License and contributing
 
