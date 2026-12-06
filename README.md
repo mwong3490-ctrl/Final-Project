@@ -1,5 +1,7 @@
 # Cash Management Program: Restaurant Cash Tracking Prototype
 
+[![tests](https://github.com/mwong3490-ctrl/Final-Project/actions/workflows/tests.yml/badge.svg)](https://github.com/mwong3490-ctrl/Final-Project/actions/workflows/tests.yml) ![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 Author: Matthew Wong · CEN 4010 Principles of Software Engineering · Repository: https://github.com/mwong3490-ctrl/Final-Project
 
 Cash goes missing at the restaurant where I work, and no one can say why. This prototype tracks every payment from the moment a party sits down to the owner's weekly report:
@@ -20,6 +22,8 @@ python -m unittest discover -s tests -t tests     # 85 tests
 ![Restaurant cash tracking reference architecture: payments are captured and checked during service, then reconciled, reviewed and approved after service. Orange hexagons CP1 to CP5 are control points.](docs/architecture.png)
 
 *The architecture. Orange hexagons (CP1–CP5) are control points, where a rule or a named person must approve before anything moves on.*
+
+**Contents:** [Documents](#how-the-project-documents-fit-together) · [1. Problem](#1-the-problem) · [2. Workflow](#2-the-workflow-and-what-the-prototype-does-at-each-step) · [3. Run it](#3-run-it) · [4. How it is built](#4-how-it-is-built) · [5. Testing](#5-requirements-and-testing) · [6. Design decisions](#6-design-decisions) · [7. Changes](#7-changes-from-the-assignment-2-report) · [8. Limitations](#8-limitations) · [9. How AI was used](#9-how-ai-was-used) · [10. License](#10-license-and-contributing)
 
 ## How the project documents fit together
 
@@ -168,7 +172,7 @@ Every requirement from the report has an automated test that checks the report's
 | Functional (REQ-01–10) | 10 | 0 | 10 |
 | Nonfunctional (NFR-01–08) | 6 | 2 (NFR-02 encryption, NFR-05 usability test) | 8 |
 
-All 85 tests pass (`python -m unittest discover -s tests -t tests`).
+All 85 tests pass (`python -m unittest discover -s tests -t tests`). GitHub runs them, plus the demo, on every push on Python 3.10–3.13 under Windows and Linux ([latest runs](https://github.com/mwong3490-ctrl/Final-Project/actions/workflows/tests.yml)).
 
 ## 6. Design decisions
 
