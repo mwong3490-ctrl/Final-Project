@@ -7,7 +7,7 @@ Cash goes missing at the restaurant where I work, and no one can say why. This p
 - **Mistakes are caught when a payment is entered**, not hours later when the drawer is counted.
 - **Every gap stays open** until a manager writes down what happened.
 - **No one can approve their own correction.** A second person must approve every change to the money records.
-- **AI points out likely mistakes and explains them in plain words**, but a person makes every decision.
+- **AI points out likely mistakes** (and, when the optional language model is on, explains them in plain words), but a person makes every decision.
 
 **Try it in one minute** (Python 3.10+, nothing to install):
 
