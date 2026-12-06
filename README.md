@@ -102,6 +102,12 @@ python -m cashtrack serve
 
 Each suggestion on the Advisor screen then shows an "In plain words" note under the rule's finding. If Claude can't be reached, the note is simply left out. This uses the Claude API, which is billed by usage. The demo, tests and screenshots in this repo were made with it turned off; the automated tests use a fake model instead (`tests/test_explainer.py`).
 
+### What the screens look like
+
+| A mistyped payment is held (CP2) | A short drawer is escalated (CP3, CP4) | The owner's report in plain words |
+|---|---|---|
+| [![Payment warning: $252.50 entered for a $25.25 check is held until the server corrects or confirms it](docs/screenshots/payment-warning.png)](docs/screenshots/payment-warning.png) | [![Close of day: the drawer is $20.00 short, so the day is Escalated and stays in the queue](docs/screenshots/escalation.png)](docs/screenshots/escalation.png) | [![Owner's report marked Candidate, with money in, money out and the cash position in sentences](docs/screenshots/owner-report.png)](docs/screenshots/owner-report.png) |
+
 ### The terminal demo
 
 To keep the demo's database and look through it afterward (the demo will not overwrite an existing file, so delete `demo.db` to run it again):
@@ -217,7 +223,7 @@ I used Claude Code (an AI coding assistant) as an assistant. Its output was trea
 |---|---|---|
 | Code and tests | Drafted the modules and tests from my Assignment 2 requirements and architecture | The full test suite and the demo were run after each change; all 85 tests pass |
 | Security review | Found eight weak points | I did not accept all of them: I had the three that affect day-to-day use fixed, with new tests, and chose to list the other five as known limits because they need a hosted server (see Known weak points) |
-| Language-model explainer | Drafted `explainer.py` and its tests after a grading review flagged that the advisor had no language model | Kept behind CP5 with a number check and an off switch; not run live, because I had no API key for the demo |
+| Language-model explainer | Drafted `explainer.py` and its tests, so staff without an accounting background get each finding in plain words (NFR-05) | Kept behind CP5 with a number check and an off switch; not run live, because I had no API key for the demo |
 | Documentation | Drafted this README and [docs/TRACEABILITY.md](docs/TRACEABILITY.md) | This README was rewritten in simpler words |
 | Choosing how to add AI | Offered three options: only reword the docs, have Claude explain the advisor's findings, or train a small machine-learning model | I rejected training a model, because five days of demo data is too little to make it meaningful and it would be harder to explain to a manager. I also rejected only rewording the docs, because the project would still have no language model. I chose Claude explanations, which keep a person in charge of every decision |
 
