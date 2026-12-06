@@ -46,7 +46,7 @@ The rows follow the front-of-house steps from the report (steps 1–7), then the
 | End of day | Compares checks billed with payments recorded, and the counted drawer with starting cash plus cash payments. Any gap over $1.00 goes to an escalation list that the receptionist and manager can both see. Even a day that balances still needs a manager to review it. | REQ-04, REQ-05, NFR-04 | CP3 |
 | Corrections | One person asks for a correction and a *different* manager or owner approves it. The old version is kept, and the audit log records who changed what and when. | REQ-09, REQ-10, NFR-08 | CP4 |
 | Owner's report | Money in, money out and net change in plain sentences. Marked **Final** only when every day is signed off; otherwise **Candidate**. | REQ-08, NFR-05 | CP3 |
-| AI advisor | Points out likely typos (for example $252.50 for a $25.25 check), unpaid checks and drawers that keep coming up short, and predicts cash for the next 7 days. Each suggestion shows how sure it is. A person accepts or rejects it, and accepting a fix only *asks* for a correction. | NFR-07 | CP5 → CP4 |
+| AI advisor | Points out likely typos (for example $252.50 for a $25.25 check), unpaid checks and drawers that keep coming up short, and predicts cash for the next 7 days. Each suggestion shows how sure it is. When turned on, Claude (a language model) adds a plain-words explanation of each finding. A person accepts or rejects it, and accepting a fix only *asks* for a correction. | NFR-07, NFR-05 | CP5 → CP4 |
 
 ## 3. Run it
 
@@ -71,6 +71,19 @@ To see the checks working, open two browsers (or one normal and one private wind
 5. Pat reads the Owner's report: **Candidate** until every day is signed off, then **Final** (REQ-08). The Audit log shows every step, including blocked attempts.
 
 Options: `--db path`, `--port 8001`, `--no-browser`. The server only accepts connections from this computer (127.0.0.1).
+
+### Turning on the language model (optional)
+
+The advisor's rules work without it. To have Claude explain each finding in plain words:
+
+```
+pip install anthropic
+ant auth login                     # or set ANTHROPIC_API_KEY
+set CASHTRACK_AI=claude            # PowerShell: $env:CASHTRACK_AI="claude"   macOS/Linux: export CASHTRACK_AI=claude
+python -m cashtrack serve
+```
+
+Each suggestion on the Advisor screen then shows an "In plain words" note under the rule's finding. If Claude can't be reached, the note is simply left out. This uses the Claude API, which is billed by usage. The demo, tests and screenshots in this repo were made with it turned off; the automated tests use a fake model instead (`tests/test_explainer.py`).
 
 ### The terminal demo
 
@@ -120,7 +133,7 @@ The code follows the [reference architecture diagram](docs/architecture.png) fro
 | Reconciliation engine, CP3, escalation queue | `reconciliation.py` | A day with a gap over $1.00 is escalated automatically; a balanced day waits for CP3 review |
 | CP4 Named approval | `corrections.py`, `reconciliation.resolve` | Two-person rule; closing an escalation needs a written note |
 | Reports and dashboard | `reports.py` | Money out, cash-flow report, audit trail |
-| AI advisory service, CP5 | `advisory.py` | Suggestions with confidence; accept or reject |
+| AI advisory service, CP5 | `advisory.py`, `explainer.py` | Anomaly rules and a forecast with confidence; optional Claude explanation; accept or reject |
 | Card processor, bank feeds, accounting, payroll | — | Not connected (see Limitations) |
 
 `tracker.py` connects all the services into one `CashTracker` object. In `tests/`, each requirement has a test class named after its ID (for example `REQ03ValidationAtPointOfInput`).
@@ -134,7 +147,7 @@ Every requirement from the report has an automated test that checks the report's
 | Functional (REQ-01–10) | 10 | 0 | 10 |
 | Nonfunctional (NFR-01–08) | 6 | 2 (NFR-02 encryption, NFR-05 usability test) | 8 |
 
-All 74 tests pass (`python -m unittest discover -s tests -t tests`).
+All 85 tests pass (`python -m unittest discover -s tests -t tests`).
 
 ## 6. Design decisions
 
@@ -142,7 +155,7 @@ All 74 tests pass (`python -m unittest discover -s tests -t tests`).
 - **Two-person rule for corrections.** The person who asks for a change cannot approve it. The database also enforces this: a trigger blocks any change to a payment that is not linked to a correction approved by a second person, and other triggers stop saved payments and the audit log from being edited or deleted. These triggers stop accidents and quick edits made with a database tool. They do not stop someone who has a copy of the file, because SQLite lets that person remove a trigger first (see Known weak points below).
 - **Escalations never close on their own.** Even if the numbers balance after a fix, the day stays Escalated until someone writes what happened. That note is what the owner needs to stop the same loss from happening again.
 - **The advisor only looks at patterns.** It reports that the drawer was short on several days and suggests changing how things are done. On purpose, it does not rank staff by how often they worked during shortages. With only a few weeks of data, that ranking would not be reliable and could unfairly blame an employee. Looking into it is left to people.
-- **Simple math instead of an AI language model.** Every suggestion comes from a simple rule or average that a manager can check by hand, and it shows how sure it is. An AI model could replace `advisory.py` later, using the same accept-or-reject step.
+- **Rules find the problem; the language model explains it.** The advisor's AI has two parts. Anomaly rules and a statistical forecast find each problem and give a confidence, so every finding can be checked by hand. Claude then explains the finding in plain words for staff without an accounting background (NFR-05). Claude never decides anything: its note is shown next to the finding, not instead of it, and a person still accepts or rejects (CP5). It only sees the finding's text (table numbers and amounts, no staff names), and a note that mentions any number not in the finding is thrown away, so it cannot invent an amount. If Claude is off or unreachable, the advisor works exactly as before.
 - **Money is stored as whole cents**, so totals never go off because of rounding.
 - **The business day ends at 4 a.m.** A drawer count, close or report made at 00:30 with no date given counts for the night that is ending, not the next day. Payments are also dated by the order's business day, so a check paid after midnight still matches the day it was served.
 - **Wrong PINs lock the account.** After 5 wrong PINs within 15 minutes, that username is blocked, even with the right PIN, until 15 minutes after the first wrong try. A correct sign-in resets the count. Without this, a 4-digit PIN could be guessed in about 16 minutes.
@@ -164,6 +177,7 @@ All 74 tests pass (`python -m unittest discover -s tests -t tests`).
 - **The readability goal (90% of non-financial users) needs a real test with users.** The automated test only checks for a plain-language net-position sentence and that no accounting terms are used.
 - Correcting a payment after its day is closed changes the reports but not that day's closing check. A real system should reopen that day for review.
 - Sales tax, discounts, voids, refunds and cash tips paid out of the drawer are not included.
+- **The language-model explanations have not been run against the live Claude API.** No API key was available, so they were checked only with a fake model in the tests. The rules, confidence levels and accept-or-reject step work without them.
 
 ### Known weak points
 
@@ -186,8 +200,9 @@ I used Claude Code (an AI coding assistant) as an assistant. Its output was trea
 
 | Work | What the AI did | What happened to it |
 |---|---|---|
-| Code and tests | Drafted the modules and tests from my Assignment 2 requirements and architecture | The full test suite and the demo were run after each change; all 74 tests pass |
+| Code and tests | Drafted the modules and tests from my Assignment 2 requirements and architecture | The full test suite and the demo were run after each change; all 85 tests pass |
 | Security review | Reviewed the code and listed weak points | Not all were fixed: three were fixed with new tests, and the rest are kept as known limits (see Known weak points) |
+| Language-model explainer | Drafted `explainer.py` and its tests after a grading review flagged that the advisor had no language model | Kept behind CP5 with a number check and an off switch; not run live, because I had no API key for the demo |
 | Documentation | Drafted this README and [docs/TRACEABILITY.md](docs/TRACEABILITY.md) | This README was rewritten in simpler words |
 | *Your own example* | *TODO: one AI suggestion you rejected or changed* | *TODO: what you did instead, and why* |
 

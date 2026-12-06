@@ -7,7 +7,7 @@ This matrix follows each requirement from the *Cash Management Program, Assignme
 The validation questions and expected evidence are the ones in the report. Component names match the [reference architecture](architecture.png). To run every check:
 
 ```
-python -m unittest discover -s tests -t tests      # 74 tests, all pass
+python -m unittest discover -s tests -t tests      # 85 tests, all pass
 ```
 
 ## Functional requirements
@@ -37,7 +37,7 @@ The first version of the report labeled these REQ-01–08; the revised report us
 | NFR-04 | Review status: no status change without a logged, named user | Escalation queue | `ReviewStatus`; `ReconciliationService._transition` | `test_reconciliation.NFR04ReviewStatusIsLogged` | Every Pending / Reviewed / Escalated / Resolved change has an audit entry naming the user | Met |
 | NFR-05 | Readability: 90% of non-financial users state the cash position unaided | Reports and dashboard | `reports._summarize` | `test_reports.NFR05PlainLanguage` | The summary states the cash position with no accounting terms; the user test has not been run | Partly met |
 | NFR-06 | Response time: under 5 s in at least 95% of a 50-transaction peak | All (shared database) | Single shared database, no caching layer | `test_performance.NFR06ResponseTime` | 50 of 50 under 5 s; slowest about 1 ms (in-memory database, one machine) | Met |
-| NFR-07 | AI advisory only: zero record changes from AI alone across 100 transactions | AI advisory service, CP5 | `advisory.AdvisoryService` | `test_advisory.NFR07AdvisoryOnly` | Analysing and accepting advice change zero records; every suggestion shows its confidence; only the CP4 approval changes the payment | Met |
+| NFR-07 | AI advisory only: zero record changes from AI alone across 100 transactions | AI advisory service, CP5 | `advisory.AdvisoryService`; `explainer.ClaudeExplainer` | `test_advisory.NFR07AdvisoryOnly`, `test_explainer.NFR07ExplanationIsAdviceOnly` | Analysing and accepting advice change zero records; every suggestion shows its confidence; only the CP4 approval changes the payment. Claude's explanations (tested with a fake model) change no record, are dropped if they add a number, and fall back to the rule's text on any failure | Met |
 | NFR-08 | Retained human authority: a named approver on 100% of finalized corrections | CP4 Named approval | `corrections.approve`, `reconciliation.resolve` | `test_corrections.NFR08NamedApproverOnEveryCorrection` | Every finalized correction names a second person as approver | Met |
 
 ## Control points
