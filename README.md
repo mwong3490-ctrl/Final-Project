@@ -2,7 +2,24 @@
 
 Author: Matthew Wong · CEN 4010 Principles of Software Engineering · Repository: https://github.com/mwong3490-ctrl/Final-Project
 
-This is a working version of the system described in *Cash Management Program, Assignment 2*. It tracks each payment in a restaurant, from when a party sits down to the owner's weekly report. Mistakes are caught when the payment is typed in. Any change to the money records must be approved by a person, not by the software.
+Cash goes missing at the restaurant where I work, and no one can say why. This prototype tracks every payment from the moment a party sits down to the owner's weekly report:
+
+- **Mistakes are caught when a payment is entered**, not hours later when the drawer is counted.
+- **Every gap stays open** until a manager writes down what happened.
+- **No one can approve their own correction.** A second person must approve every change to the money records.
+- **AI points out likely mistakes and explains them in plain words**, but a person makes every decision.
+
+**Try it in one minute** (Python 3.10+, nothing to install):
+
+```
+python -m cashtrack demo                          # five-day story in the terminal
+python -m cashtrack serve                         # staff screens in your browser
+python -m unittest discover -s tests -t tests     # 85 tests
+```
+
+![Restaurant cash tracking reference architecture: payments are captured and checked during service, then reconciled, reviewed and approved after service. Orange hexagons CP1 to CP5 are control points.](docs/architecture.png)
+
+*The architecture. Orange hexagons (CP1–CP5) are control points, where a rule or a named person must approve before anything moves on.*
 
 ## How the project documents fit together
 
@@ -10,9 +27,9 @@ Each document starts where the last one ends, and they all use the same IDs.
 
 | Step | Document | Question it answers | New IDs |
 |---|---|---|---|
-| 1 | Assignment 2 report: problem, stakeholders and [scenario diagram](docs/scenario.png) | Who has the problem, and at what step does it happen? | Workflow steps 1–7 |
-| 2 | Assignment 2 report: existing products and requirements tables | What do current tools miss, what must the system do, and how do we check it? | REQ-01–10 (functional), NFR-01–08 (nonfunctional) |
-| 3 | [Reference architecture](docs/architecture.png) | Which parts and checkpoints meet the requirements? | CP1–CP5 |
+| 1 | Final report, Section 1: problem, stakeholders and [scenario diagram](docs/scenario.png) | Who has the problem, and at what step does it happen? | Workflow steps 1–7 |
+| 2 | Final report, Sections 1.3 and 3: existing products and requirements tables | What do current tools miss, what must the system do, and how do we check it? | REQ-01–10 (functional), NFR-01–08 (nonfunctional) |
+| 3 | [Reference architecture](docs/architecture.png) | Which parts and control points meet the requirements? | CP1–CP5 |
 | 4 | This README | What was built, how to run it, and what design choices were made | — |
 | 5 | [docs/TRACEABILITY.md](docs/TRACEABILITY.md) | For each requirement: which part, which code, which test, and what result | — |
 
@@ -36,7 +53,7 @@ When I raised the shortages with my General Manager, she said the restaurant rel
 
 The rows follow the front-of-house steps from the report (steps 1–7), then the after-service steps this solution adds. The [scenario diagram](docs/scenario.png) shows the same steps and where the cash problem starts.
 
-| Workflow step | What the system does | Requirements | Checkpoint |
+| Workflow step | What the system does | Requirements | Control point |
 |---|---|---|---|
 | 1. Waitlist → greeting → seating | Live table board (open / seated / needs reset). Each seating records which receptionist gave which party to which server, and when. | REQ-06, REQ-07, NFR-03 | CP1 |
 | 2. Taking the order | Orders are entered for the table. | — | CP1 |
@@ -114,13 +131,11 @@ The demo runs four normal days, then walks through a fifth. On that day a server
 | 10 | The owner's report is marked Final and explains both shortages in plain words | REQ-08, NFR-05 |
 | 11 | The audit trail shows the corrected payment's old value, new value, who changed it and when | REQ-10 |
 
-The forecast in section 7 predicts about $396 for the next 7 days (likely between −$408 and $1,200). The owner's report in section 10 shows a net change of $55.75 over 5 days, or about $78 over 7. Most of the difference is the extra $227.25 from the typo: the advisor has to run before the typo is fixed, because finding it is the advisor's job. The wide range and the low-confidence label show that the forecast is only a suggestion.
+**Why the forecast and the report disagree.** The forecast in section 7 predicts about $396 for the next 7 days. The owner's report in section 10 works out to about $78 for 7 days. The gap is mostly the $227.25 typo: the advisor runs *before* the typo is fixed, because finding it is the advisor's job. That is why the forecast has a wide range (−$408 to $1,200) and a low-confidence label: it is only a suggestion.
 
 ## 4. How it is built
 
-The code follows the [reference architecture diagram](docs/architecture.png) from the report. Orange hexagons are checkpoints (CP1–CP5): a rule or a named person must approve before things move on.
-
-![Restaurant cash tracking reference architecture](docs/architecture.png)
+Each part of the [architecture diagram](docs/architecture.png) at the top of this page is one module:
 
 | Diagram part | Module | Notes |
 |---|---|---|
@@ -151,7 +166,7 @@ All 85 tests pass (`python -m unittest discover -s tests -t tests`).
 
 ## 6. Design decisions
 
-- **Why not use the POS's own cash tools or a spreadsheet?** Section 5 of the report compares Toast, Square and a hand-kept spreadsheet. Toast and Square already handle drawer counts, and both have their own AI advisors. But in their help pages I found nothing that checks each payment against its bill as it is typed in, keeps a missing-money problem open until someone explains it, or stops one person from both asking for and approving a correction. The register is usually short because of small human mistakes, not missing features. So the design focuses on *where* mistakes are caught (CP2 when entered, CP3/CP4 at closing) and *who* is responsible. The software suggests and a named person decides; the system never changes or clears a money record by itself (REQ-05, REQ-09, NFR-07, NFR-08).
+- **Why not use the POS's own cash tools or a spreadsheet?** Section 1.3 of the report compares Toast, Square and a hand-kept spreadsheet. Toast and Square already handle drawer counts, and both have their own AI advisors. But in their help pages I found nothing that checks each payment against its bill as it is typed in, keeps a missing-money problem open until someone explains it, or stops one person from both asking for and approving a correction. The register is usually short because of small human mistakes, not missing features. So the design focuses on *where* mistakes are caught (CP2 when entered, CP3/CP4 at closing) and *who* is responsible. The software suggests and a named person decides; the system never changes or clears a money record by itself (REQ-05, REQ-09, NFR-07, NFR-08).
 - **Two-person rule for corrections.** The person who asks for a change cannot approve it. The database also enforces this: a trigger blocks any change to a payment that is not linked to a correction approved by a second person, and other triggers stop saved payments and the audit log from being edited or deleted. These triggers stop accidents and quick edits made with a database tool. They do not stop someone who has a copy of the file, because SQLite lets that person remove a trigger first (see Known weak points below).
 - **Escalations never close on their own.** Even if the numbers balance after a fix, the day stays Escalated until someone writes what happened. That note is what the owner needs to stop the same loss from happening again.
 - **The advisor only looks at patterns.** It reports that the drawer was short on several days and suggests changing how things are done. On purpose, it does not rank staff by how often they worked during shortages. With only a few weeks of data, that ranking would not be reliable and could unfairly blame an employee. Looking into it is left to people.
@@ -181,7 +196,7 @@ All 85 tests pass (`python -m unittest discover -s tests -t tests`).
 
 ### Known weak points
 
-A security review by Claude AI found these. The first three are fixed and tested in `tests/test_hardening.py`. The rest are known, and a real system would need to fix them.
+A security review by Claude AI found these eight. The first three are fixed and tested in `tests/test_hardening.py`. The other five are known limits that a real system would need to fix.
 
 | Weak point | Status |
 |---|---|
@@ -201,7 +216,7 @@ I used Claude Code (an AI coding assistant) as an assistant. Its output was trea
 | Work | What the AI did | What happened to it |
 |---|---|---|
 | Code and tests | Drafted the modules and tests from my Assignment 2 requirements and architecture | The full test suite and the demo were run after each change; all 85 tests pass |
-| Security review | Reviewed the code and listed weak points | Not all were fixed: three were fixed with new tests, and the rest are kept as known limits (see Known weak points) |
+| Security review | Found eight weak points | I did not accept all of them: I had the three that affect day-to-day use fixed, with new tests, and chose to list the other five as known limits because they need a hosted server (see Known weak points) |
 | Language-model explainer | Drafted `explainer.py` and its tests after a grading review flagged that the advisor had no language model | Kept behind CP5 with a number check and an off switch; not run live, because I had no API key for the demo |
 | Documentation | Drafted this README and [docs/TRACEABILITY.md](docs/TRACEABILITY.md) | This README was rewritten in simpler words |
 | Choosing how to add AI | Offered three options: only reword the docs, have Claude explain the advisor's findings, or train a small machine-learning model | I rejected training a model, because five days of demo data is too little to make it meaningful and it would be harder to explain to a manager. I also rejected only rewording the docs, because the project would still have no language model. I chose Claude explanations, which keep a person in charge of every decision |
