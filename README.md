@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/mwong3490-ctrl/Final-Project/actions/workflows/tests.yml/badge.svg)](https://github.com/mwong3490-ctrl/Final-Project/actions/workflows/tests.yml) ![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-Author: Matthew Wong · CEN 4010 Principles of Software Engineering · Repository: https://github.com/mwong3490-ctrl/Final-Project
+Author: Matthew Wong · CEN 4010 Principles of Software Engineering · Repository: https://github.com/mwong3490-ctrl/Final-Project · **[Final report (PDF)](docs/final-report.pdf)**
 
 Cash goes missing at the restaurant where I work, and no one can say why. This prototype tracks every payment from the moment a party sits down to the owner's weekly report:
 
@@ -31,8 +31,8 @@ Each document starts where the last one ends, and they all use the same IDs.
 
 | Step | Document | Question it answers | New IDs |
 |---|---|---|---|
-| 1 | Final report, Section 1: problem, stakeholders and [scenario diagram](docs/scenario.png) | Who has the problem, and at what step does it happen? | Workflow steps 1–7 |
-| 2 | Final report, Sections 1.3 and 3: existing products and requirements tables | What do current tools miss, what must the system do, and how do we check it? | REQ-01–10 (functional), NFR-01–08 (nonfunctional) |
+| 1 | [Final report](docs/final-report.pdf), Section 1: problem, stakeholders and [scenario diagram](docs/scenario.png) | Who has the problem, and at what step does it happen? | Workflow steps 1–7 |
+| 2 | [Final report](docs/final-report.pdf), Sections 1.3 and 3: existing products and requirements tables | What do current tools miss, what must the system do, and how do we check it? | REQ-01–10 (functional), NFR-01–08 (nonfunctional) |
 | 3 | [Reference architecture](docs/architecture.png) | Which parts and control points meet the requirements? | CP1–CP5 |
 | 4 | This README | What was built, how to run it, and what design choices were made | — |
 | 5 | [docs/TRACEABILITY.md](docs/TRACEABILITY.md) | For each requirement: which part, which code, which test, and what result | — |
