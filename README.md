@@ -1,6 +1,6 @@
 # Cash Management Program: Restaurant Cash Tracking Prototype
 
-Author: Matthew Wong · CEN 4010 Principles of Software Engineering
+Author: Matthew Wong · CEN 4010 Principles of Software Engineering · Repository: https://github.com/mwong3490-ctrl/Final-Project
 
 This is a working version of the system described in *Cash Management Program, Assignment 2*. It tracks each payment in a restaurant, from when a party sits down to the owner's weekly report. Mistakes are caught when the payment is typed in. Any change to the money records must be approved by a person, not by the software.
 
@@ -20,7 +20,7 @@ Each document starts where the last one ends, and they all use the same IDs.
 
 At the restaurant where this project started, the register was sometimes short by more than the owners allowed, and no one could explain why. Payments come in as cash, card, check and e-pay from 11 am to 11 pm. They are counted by hand, and paper receipts get lost. Restaurants make little profit, so even a small loss can mean fewer hours for staff, late payments to vendors and the landlord, and an owner who thinks there is more money to grow the business than there really is.
 
-When I talked to my General Manager about this problem and how to fix it, she said this is why the restaurant uses a cash tracking program called Toast. Toast does the same basic job as my project: it tracks the money coming into a restaurant.
+When I raised the shortages with my General Manager, she said the restaurant relies on Toast to track its income. Toast does count the drawer, but the shortages still happen and still go unexplained. Toast reports a shortage at the end of the night; it does not catch a mistyped payment when it is entered or make anyone explain the gap. That is the part this project adds, and it is meant to work alongside Toast, not replace it (see [Design decisions](#6-design-decisions)).
 
 ### Stakeholders
 
@@ -179,3 +179,18 @@ A security review by Claude AI found these. The first three are fixed and tested
 | Sign-ins never expire, there is no HTTPS, and the server handles one request at a time | Known (see One register, one computer, above) |
 | A correction after a day is closed does not reopen that day | Known (see above) |
 | `--pin` on the command line is saved in shell history | Known. Leave out `--pin` and the CLI asks for it without showing what you type |
+
+## 9. How AI was used
+
+I used Claude Code (an AI coding assistant) as an assistant. Its output was treated as a draft and checked before it was kept.
+
+| Work | What the AI did | What happened to it |
+|---|---|---|
+| Code and tests | Drafted the modules and tests from my Assignment 2 requirements and architecture | The full test suite and the demo were run after each change; all 74 tests pass |
+| Security review | Reviewed the code and listed weak points | Not all were fixed: three were fixed with new tests, and the rest are kept as known limits (see Known weak points) |
+| Documentation | Drafted this README and [docs/TRACEABILITY.md](docs/TRACEABILITY.md) | This README was rewritten in simpler words |
+| *Your own example* | *TODO: one AI suggestion you rejected or changed* | *TODO: what you did instead, and why* |
+
+## 10. License and contributing
+
+Released under the [MIT License](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up, test and propose changes.
