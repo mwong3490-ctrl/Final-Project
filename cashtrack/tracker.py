@@ -9,6 +9,7 @@ from .advisory import AdvisoryService
 from .context import Context
 from .corrections import CorrectionService
 from .db import connect
+from .explainer import Explainer, default_explainer
 from .floor import FloorService
 from .orders import OrderService
 from .payments import PaymentService
@@ -18,7 +19,8 @@ from .reports import ReportService
 
 class CashTracker:
     def __init__(self, db_path: str = ":memory:", clock: Callable[[], datetime] | None = None,
-                 tolerance_cents: int = DEFAULT_TOLERANCE_CENTS, pin_iterations: int = DEFAULT_PIN_ITERATIONS):
+                 tolerance_cents: int = DEFAULT_TOLERANCE_CENTS, pin_iterations: int = DEFAULT_PIN_ITERATIONS,
+                 explainer: Explainer | None = None):
         self.ctx = Context(connect(db_path), clock or datetime.now)
         self.access = AccessControl(self.ctx, pin_iterations)
         self.floor = FloorService(self.ctx, self.access)
@@ -27,7 +29,8 @@ class CashTracker:
         self.corrections = CorrectionService(self.ctx, self.access, self.payments)
         self.reconciliation = ReconciliationService(self.ctx, self.access, tolerance_cents)
         self.reports = ReportService(self.ctx, self.access)
-        self.advisor = AdvisoryService(self.ctx, self.access, self.corrections, tolerance_cents)
+        self.advisor = AdvisoryService(self.ctx, self.access, self.corrections, tolerance_cents,
+                                      explainer if explainer is not None else default_explainer())
 
     def close(self) -> None:
         self.ctx.conn.close()

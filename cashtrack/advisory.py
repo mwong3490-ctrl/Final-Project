@@ -5,7 +5,9 @@ to transactions, reconciliations or receipts. When a person accepts a suggestion
 fix, the advisor opens a correction request. That request still needs a second person's approval
 (CP4) before anything changes.
 
-The checks are plain statistics and rules, so every suggestion can be explained. The advisor looks
+The checks are anomaly rules and a statistical forecast, so every finding can be checked by hand.
+An optional language model (explainer.py) then explains each finding in plain words. Its text is
+stored next to the finding, never in place of it, and it is dropped if it adds a number. The advisor looks
 for patterns in days and checks, not for a person to blame. It never names a staff member as the
 likely cause of a shortage; that stays a conversation between people (see the design notes).
 """
@@ -19,6 +21,7 @@ from datetime import date, timedelta
 from .access import AccessControl, Permission
 from .context import Context
 from .corrections import CorrectionService
+from .explainer import Explainer, is_safe
 from .errors import InvalidTransition, NotFound
 from .models import Advice, Session
 from .money import fmt
@@ -29,8 +32,9 @@ FORECAST_LOOKBACK_DAYS = 28
 
 class AdvisoryService:
     def __init__(self, ctx: Context, access: AccessControl, corrections: CorrectionService,
-                 tolerance_cents: int = 100):
+                 tolerance_cents: int = 100, explainer: Explainer | None = None):
         self.ctx = ctx
+        self.explainer = explainer
         self.access = access
         self.corrections = corrections
         self.tolerance_cents = tolerance_cents
@@ -48,8 +52,12 @@ class AdvisoryService:
                     (day, kind, target, message, confidence, json.dumps(proposal) if proposal else None,
                      self.ctx.stamp()))
                 if cur.rowcount:
+                    explanation, explained_by = self._explain(kind, message, confidence)
+                    if explanation:
+                        self.ctx.conn.execute("UPDATE advice SET explanation = ?, explained_by = ? WHERE id = ?",
+                                              (explanation, explained_by, cur.lastrowid))
                     self.ctx.audit(session.user_id, "advice_suggested", "advice", cur.lastrowid,
-                                   after={"kind": kind, "confidence": confidence})
+                                   after={"kind": kind, "confidence": confidence, "explained_by": explained_by})
         ids = [r["id"] for r in self.ctx.conn.execute(
             "SELECT id FROM advice WHERE business_date = ? ORDER BY id", (day,))]
         return [self._get(i) for i in ids]
@@ -147,6 +155,18 @@ class AdvisoryService:
                  "entered yet, such as rent, are not included.", confidence, None)]
 
     # -- helpers -----------------------------------------------------------------------------
+    def _explain(self, kind: str, message: str, confidence: float) -> tuple[str | None, str | None]:
+        """Ask the optional explainer for plain words. Any failure keeps the rule's message alone."""
+        if self.explainer is None:
+            return None, None
+        try:
+            text = self.explainer.explain(kind, message, confidence)
+        except Exception:
+            return None, None
+        if not text or not is_safe(text, message):
+            return None, None
+        return text.strip(), self.explainer.name
+
     def _row(self, advice_id: int) -> sqlite3.Row:
         row = self.ctx.conn.execute("SELECT * FROM advice WHERE id = ?", (advice_id,)).fetchone()
         if row is None:
@@ -157,4 +177,5 @@ class AdvisoryService:
         r = self._row(advice_id)
         return Advice(r["id"], r["business_date"], r["kind"], r["message"], r["confidence"], r["status"],
                       json.loads(r["proposal_json"]) if r["proposal_json"] else None,
-                      self.access.display_name(r["decided_by"]), r["note"], r["correction_id"])
+                      self.access.display_name(r["decided_by"]), r["note"], r["correction_id"],
+                      r["explanation"], r["explained_by"])

@@ -1,6 +1,7 @@
 """Shared test setup: a small restaurant with one person in each role and a controllable clock."""
 from __future__ import annotations
 
+import os
 import unittest
 from datetime import datetime, timedelta
 from types import SimpleNamespace
@@ -8,6 +9,9 @@ from types import SimpleNamespace
 from cashtrack import CashTracker, Role
 
 DAY = "2026-12-04"
+
+# Tests never call the real language model; test_explainer.py uses a fake one.
+os.environ.pop("CASHTRACK_AI", None)
 
 
 class FakeClock:

@@ -219,6 +219,8 @@ class Advice:
     decided_by: str | None
     note: str | None
     correction_id: int | None
+    explanation: str | None = None
+    explained_by: str | None = None
 
     @property
     def confidence_label(self) -> str:

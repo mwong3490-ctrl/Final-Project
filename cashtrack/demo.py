@@ -135,6 +135,8 @@ def run_demo(db_path: str = ":memory:", out: Callable[[str], None] = print) -> C
     advice = app.advisor.analyze(gm, day.isoformat())
     for a in advice:
         out(f"  #{a.id} [{a.kind}, confidence {a.confidence_label}] {a.message}")
+        if a.explanation:
+            out(f"      In plain words ({a.explained_by}): {a.explanation}")
     slip = next(a for a in advice if a.kind == "decimal_slip")
     accepted = app.advisor.decide(gm, slip.id, accept=True, note="Matches the T4 check and Dana's account.")
     out(f"  Morgan accepts #{slip.id}. That opens correction request #{accepted.correction_id}; "

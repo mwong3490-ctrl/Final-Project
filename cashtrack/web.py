@@ -586,11 +586,15 @@ class WebApp:
             level = a.confidence_label.split()[0]
             cards += (f'<div class="card"><h2>{e(a.kind.replace("_", " ").capitalize())} '
                       f'{tag("confidence " + a.confidence_label, {"high": "ok", "medium": "", "low": "bad"}[level])}</h2>'
-                      f'<p>{e(a.message)}</p><form method="post" action="/advice/decide" class="row wrap">'
+                      f'<p>{e(a.message)}</p>'
+                      + (f'<p class="muted"><b>In plain words</b> (written by {e(a.explained_by)}; check it against '
+                         f'the finding above): {e(a.explanation)}</p>' if a.explanation else '')
+                      + f'<form method="post" action="/advice/decide" class="row wrap">'
                       f'{hidden(id=a.id)}<label class="grow">Note <input name="note"></label>'
                       f'<button name="decision" value="accept">Accept</button>'
                       f'<button name="decision" value="reject" class="secondary">Reject</button></form></div>')
-        body = (f'<p class="muted">Suggestions come from simple rules and averages. Accepting a suggested fix only '
+        body = (f'<p class="muted">Findings come from anomaly rules and a statistical forecast; when the language model is '
+                f'turned on, it adds a plain-words explanation. Accepting a suggested fix only '
                 f'opens a correction request, which still needs a second person {tag("CP5")} {tag("NFR-07")}.</p>'
                 f'<form method="post" action="/advice/analyze" class="row"><label>Business day '
                 f'<input type="date" name="day" value="{e(day)}"></label><button>Look for problems</button></form>'

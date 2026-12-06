@@ -176,6 +176,8 @@ CREATE TABLE IF NOT EXISTS advice (
     decided_at     TEXT,
     note           TEXT,
     correction_id  INTEGER REFERENCES corrections(id),
+    explanation    TEXT,
+    explained_by   TEXT,
     UNIQUE (business_date, kind, target)
 );
 
@@ -241,4 +243,8 @@ def connect(path: str = ":memory:") -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    advice_columns = {r["name"] for r in conn.execute("PRAGMA table_info(advice)")}
+    for column in ("explanation", "explained_by"):  # databases made before the explainer existed
+        if column not in advice_columns:
+            conn.execute(f"ALTER TABLE advice ADD COLUMN {column} TEXT")
     return conn
