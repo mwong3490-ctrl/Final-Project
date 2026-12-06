@@ -37,7 +37,7 @@ Each document starts where the last one ends, and they all use the same IDs.
 
 At the restaurant where this project started, the register was sometimes short by more than the owners allowed, and no one could explain why. Payments come in as cash, card, check and e-pay from 11 am to 11 pm. They are counted by hand, and paper receipts get lost. Restaurants make little profit, so even a small loss can mean fewer hours for staff, late payments to vendors and the landlord, and an owner who thinks there is more money to grow the business than there really is.
 
-When I raised the shortages with my General Manager, she said the restaurant relies on Toast to track its income. Toast does count the drawer, but the shortages still happen and still go unexplained. Toast reports a shortage at the end of the night; it does not catch a mistyped payment when it is entered or make anyone explain the gap. That is the part this project adds, and it is meant to work alongside Toast, not replace it (see [Design decisions](#6-design-decisions)).
+On November 24, 2026, I talked with my General Manager about the shortages. She said the restaurant relies on Toast to track its income, but Toast does not catch mistyped payments. A mistyped payment leads to faulty information, and over time that can cause long-term harm to the location. The drawer is still counted by hand, and shortages still go unexplained. That is the part this project adds, and it is meant to work alongside Toast, not replace it (see [Design decisions](#6-design-decisions)).
 
 ### Stakeholders
 
