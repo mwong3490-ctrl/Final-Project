@@ -3,10 +3,18 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any, Callable
 
 from .models import AuditEntry
+
+# The business day runs from 4 am to 4 am. The restaurant closes at 11 pm, so a drawer counted
+# or a day reconciled at 00:30 still belongs to the day that was just served, not the next one.
+BUSINESS_DAY_STARTS_HOUR = 4
+
+
+def business_date(moment: datetime) -> date:
+    return (moment - timedelta(hours=BUSINESS_DAY_STARTS_HOUR)).date()
 
 
 class Context:
@@ -21,7 +29,8 @@ class Context:
         return self.now().isoformat(timespec="seconds")
 
     def today(self) -> str:
-        return self.now().date().isoformat()
+        """The current business day (see BUSINESS_DAY_STARTS_HOUR), used wherever a date is left out."""
+        return business_date(self.now()).isoformat()
 
     def audit(self, actor_id: int | None, action: str, entity: str, entity_id: Any,
               before: dict | None = None, after: dict | None = None) -> None:

@@ -9,7 +9,9 @@ import hashlib
 import hmac
 import os
 import re
+import math
 import sqlite3
+from datetime import datetime, timedelta
 from enum import Enum
 
 from .context import Context
@@ -17,6 +19,9 @@ from .errors import AuthenticationError, NotFound, PermissionDenied, ValidationE
 from .models import Role, Session
 
 DEFAULT_PIN_ITERATIONS = 200_000
+# A 4-digit PIN has only 10,000 possibilities, so wrong guesses must be limited, not just logged.
+MAX_FAILED_LOGINS = 5
+LOCKOUT = timedelta(minutes=15)
 
 
 class Permission(str, Enum):
@@ -109,6 +114,13 @@ class AccessControl:
     def login(self, username: str, pin: str) -> Session:
         username = (username or "").strip().lower()
         row = self.ctx.conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+        locked_until = self._locked_until(username, row["id"] if row else None)
+        if locked_until is not None:
+            with self.ctx.conn:
+                self.ctx.audit(None, "login_locked", "user", username)
+            minutes = max(1, math.ceil((locked_until - self.ctx.now()).total_seconds() / 60))
+            raise AuthenticationError(f"Too many wrong PINs for this account. Try again in {minutes} minute"
+                                      f"{'s' if minutes != 1 else ''}.")
         if row is None or not row["active"]:
             _hash(pin or "", b"x" * 16, self.pin_iterations)  # keep timing similar for unknown users
             ok = False
@@ -122,6 +134,19 @@ class AccessControl:
         if not ok:
             raise AuthenticationError("Unknown username or wrong PIN.")
         return Session(row["id"], row["username"], row["display_name"], Role(row["role"]))
+
+    def _locked_until(self, username: str, user_id: int | None) -> datetime | None:
+        """When the account unlocks, if MAX_FAILED_LOGINS wrong PINs came within LOCKOUT since its last sign-in."""
+        since = (self.ctx.now() - LOCKOUT).isoformat(timespec="seconds")
+        last_ok = self.ctx.conn.execute(
+            "SELECT COALESCE(MAX(id), 0) FROM audit_log WHERE action = 'login' AND entity = 'user' AND entity_id = ?",
+            (str(user_id),)).fetchone()[0] if user_id is not None else 0
+        failures = [r[0] for r in self.ctx.conn.execute(
+            "SELECT at FROM audit_log WHERE action = 'login_failed' AND entity = 'user' AND entity_id = ?"
+            " AND at >= ? AND id > ? ORDER BY id DESC LIMIT ?", (username, since, last_ok, MAX_FAILED_LOGINS))]
+        if len(failures) < MAX_FAILED_LOGINS:
+            return None
+        return datetime.fromisoformat(failures[-1]) + LOCKOUT
 
     def find_user(self, username: str) -> sqlite3.Row | None:
         return self.ctx.conn.execute(

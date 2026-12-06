@@ -7,7 +7,7 @@ This matrix follows each requirement from the *Cash Management Program, Assignme
 The validation questions and expected evidence are the ones in the report. Component names match the [reference architecture](architecture.png). To run every check:
 
 ```
-python -m unittest discover -s tests -t tests      # 65 tests, all pass
+python -m unittest discover -s tests -t tests      # 74 tests, all pass
 ```
 
 ## Functional requirements
@@ -44,7 +44,7 @@ The first version of the report labeled these REQ-01–08; the revised report us
 
 | Control point | Requirements it enforces | Where it is enforced |
 |----|----|----|
-| CP1 Access control | NFR-01 | `access.AccessControl.require`, called at the start of every service method |
+| CP1 Access control | NFR-01 | `access.AccessControl.require`, called at the start of every service method; `AccessControl.login` locks an account after 5 wrong PINs (`test_hardening.PinLockout`) |
 | CP2 Validation | REQ-03 | `payments.PaymentService.validate`, which runs before every save |
 | CP3 Human review | REQ-04, NFR-04 | `reconciliation.review`: a balanced day stays Pending until a manager reviews it; a gap over $1.00 escalates it |
 | CP4 Named approval | REQ-05, REQ-09, NFR-08 | `corrections.approve` (must be a second person) and `reconciliation.resolve` (needs a written note) |

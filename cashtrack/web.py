@@ -20,6 +20,7 @@ from typing import Callable
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from .access import Permission as P
+from .context import business_date
 from .demo import FLOAT, MENU, ScriptedClock, _quiet_day
 from .errors import CashTrackError, NotFound, ValidationError
 from .models import Channel, OutflowCategory, Role, Session, TableStatus
@@ -58,7 +59,7 @@ def seed(app: CashTracker, clock: PrototypeClock) -> None:
     staff = {u: app.access.login(u, pin) for u, _, _, pin in DEMO_ACCOUNTS}
     import random
     rng = random.Random(4010)
-    today = date.today()
+    today = business_date(datetime.now())
     for back, gap in [(4, 0), (3, 0), (2, -1500), (1, 0)]:  # two days ago the drawer was $15 short
         _quiet_day(app, clock, today - timedelta(days=back), gap, rng,
                    staff["gm"], staff["host"], staff["sam"], staff["dana"])
@@ -84,7 +85,7 @@ def when(stamp: str | None) -> str:
     if not stamp or len(stamp) < 16:
         return e(stamp)
     d = date.fromisoformat(stamp[:10])
-    return hhmm(stamp) if d == date.today() else f"{d:%b} {d.day} {hhmm(stamp)}"
+    return hhmm(stamp) if d == datetime.now().date() else f"{d:%b} {d.day} {hhmm(stamp)}"
 
 
 def options(pairs, selected=None) -> str:
@@ -111,8 +112,19 @@ class Response:
         self.body, self.status, self.headers = body, status, headers or {}
 
 
+_UNSAFE_PATH_CHARS = (chr(92), chr(13), chr(10))  # backslash, CR, LF
+
+
+def safe_path(location: str | None, default: str = "/floor") -> str:
+    """Only a path inside this site: no other host ("//x", "https://x"), no "javascript:", no header breaks."""
+    loc = location or ""
+    if not loc.startswith("/") or loc.startswith("//") or any(c in loc for c in _UNSAFE_PATH_CHARS):
+        return default
+    return loc
+
+
 def redirect(location: str) -> Response:
-    return Response("", 303, {"Location": location})
+    return Response("", 303, {"Location": safe_path(location)})
 
 
 # ---- the application -------------------------------------------------------------------------
@@ -323,7 +335,7 @@ class WebApp:
             confirm = (f'<div class="card warn">{issues_box(exc)}<form method="post" action="/table/status">'
                        f'{hidden(table=table, status=status, ack="1", back=self.f.get("back", "/floor"))}'
                        f'<button class="danger">Release the table anyway</button> '
-                       f'<a href="{e(self.f.get("back", "/floor"))}">Go back</a></form></div>')
+                       f'<a href="{e(safe_path(self.f.get("back")))}">Go back</a></form></div>')
             return self.floor(warning=confirm)
         self.flash("ok", f"Table {table.upper()} is now {STATUS_LABEL[status].lower()}.")
         return redirect(self.f.get("back") or "/floor")

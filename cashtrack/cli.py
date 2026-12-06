@@ -17,8 +17,9 @@ import argparse
 import getpass
 import os
 import sys
-from datetime import date, timedelta
+from datetime import datetime, timedelta
 
+from .context import business_date
 from .errors import CashTrackError
 from .money import fmt
 from .reports import render_audit, render_cash_flow
@@ -49,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--user", required=True)
         p.add_argument("--pin")
         if name == "report":
-            today = date.today()
+            today = business_date(datetime.now())
             p.add_argument("--start", default=(today - timedelta(days=6)).isoformat())
             p.add_argument("--end", default=today.isoformat())
         if name == "audit":

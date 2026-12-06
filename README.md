@@ -132,17 +132,19 @@ Every requirement from the report has an automated test that checks the report's
 | Functional (REQ-01–10) | 10 | 0 | 10 |
 | Nonfunctional (NFR-01–08) | 6 | 2 (NFR-02 encryption, NFR-05 usability test) | 8 |
 
-All 65 tests pass (`python -m unittest discover -s tests -t tests`).
+All 74 tests pass (`python -m unittest discover -s tests -t tests`).
 
 ## 6. Design decisions
 
 - **Why not the POS's own cash tools or a spreadsheet?** Section 5 of the report compares Toast, Square and a hand-kept spreadsheet. Toast and Square already handle drawer counts, and both keep their AI advisory. In their help pages, though, I found nothing that checks each payment against its bill as it is entered, keeps a discrepancy open until someone explains it, or stops one person from both requesting and approving a correction. The register usually comes up short through small human errors, not through missing features. So the design concentrates on *where* errors are caught (CP2 at entry, CP3/CP4 at close) and on *who* is accountable. The software proposes and a named person decides; the system never fixes or clears a financial record on its own (REQ-05, REQ-09, NFR-07, NFR-08).
-- **Two-person rule for corrections.** The person who asks for a change cannot approve it. The database enforces this too: a trigger blocks any update to a payment that is not tied to an approved correction from a second person. Bypassing the application does not get around it.
+- **Two-person rule for corrections.** The person who asks for a change cannot approve it. The database enforces this too: a trigger blocks any update to a payment that is not tied to an approved correction from a second person, and other triggers stop saved payments and the audit log from being edited or deleted. These triggers stop accidents and quick edits made with a database browser. They do not stop someone who has a copy of the file, because SQLite lets that person drop a trigger first (see Known weak points below).
 - **Escalations never clear themselves.** If the numbers balance after a fix, the day still stays Escalated until someone writes down what happened. That written note is what the owner needs to stop the same leak from recurring.
 - **The advisor looks at patterns, not people.** It reports that the drawer was short on several days and suggests a process change. It deliberately does not rank staff by how often they were on shift during shortages. With only a few weeks of data that ranking would be unreliable, and it could unfairly accuse an employee. Investigating stays between people.
 - **Plain statistics instead of a language model.** Every suggestion can be traced to a simple rule or average that a manager can check by hand, and its confidence is shown. A model-based service could replace `advisory.py` behind the same accept-or-reject step.
 - **Money is stored as whole cents**, so totals never drift from rounding.
-- **Payments are dated to the order's business day**, so a check paid after midnight still reconciles with the day it was served.
+- **The business day runs until 4 a.m.** A drawer count, close or report made at 00:30 with no date given belongs to the night that is closing, not the next day. Payments are also dated to the order's business day, so a check paid after midnight still reconciles with the day it was served.
+- **Wrong PINs lock the account.** After 5 wrong PINs within 15 minutes, that username is refused, even with the right PIN, until 15 minutes after the first of those attempts. A correct sign-in resets the count. Without this, a 4-digit PIN could be guessed in about 16 minutes.
+- **Redirects stay on the site.** Forms carry a "go back to" path. Only a path on this site is followed, so a crafted link cannot send staff to another site after they sign in.
 
 ## 7. Changes from the Assignment 2 report
 
@@ -160,3 +162,18 @@ All 65 tests pass (`python -m unittest discover -s tests -t tests`).
 - **The readability target (90% of non-financial users) needs a real usability test.** The automated test only checks for a plain-language net-position sentence and the absence of accounting terms.
 - Correcting a payment after its day is closed changes the reports but not the closed reconciliation. A real deployment should reopen that day for review.
 - Sales tax, discounts, voids, refunds and cash tips paid out from the drawer are out of scope.
+
+### Known weak points
+
+A security review found these. The first three are fixed and covered by `tests/test_hardening.py`. The rest are known, and a real deployment would need to deal with them.
+
+| Weak point | Status |
+|---|---|
+| No limit on wrong PINs | Fixed: 5 wrong PINs lock the account for 15 minutes |
+| A count made after midnight went to the next day and raised a false "over" escalation | Fixed: the business day runs until 4 a.m. |
+| A form's "go back" link could send staff to another site | Fixed: only paths on this site are followed |
+| Anyone with the database file can drop the triggers and change payments, approvals or the audit log | Known. The triggers stop accidents, not a determined insider with the file. A real system would use a database server that gives the application no right to alter its triggers, or a hash-chained audit log that an outside copy can check |
+| The demo and prototype accounts use PINs printed in this README, and there is no screen to add staff or change PINs | Known. For demonstration only |
+| Sign-ins never expire, there is no HTTPS, and the server handles one request at a time | Known (see Single register, above) |
+| A correction after a day is closed does not reopen that day | Known (see above) |
+| `--pin` on the command line is saved in shell history | Known. Leave `--pin` out and the CLI asks for it without echoing |
